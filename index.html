@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Integrado de Relatórios Técnicos (SIRT)</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --bg: #f4f6f9;
+            --text: #333;
+            --white: #ffffff;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* RESET & BASE */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; overflow: hidden; }
+
+        /* SIDEBAR (NAVEGAÇÃO) */
+        .sidebar {
+            width: 260px; background: var(--primary); color: var(--white);
+            display: flex; flex-direction: column; padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .brand { font-size: 1.4rem; font-weight: bold; margin-bottom: 40px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+        .brand i { color: var(--accent); margin-right: 10px; }
+        
+        .nav-btn {
+            background: transparent; border: none; color: #bdc3c7;
+            text-align: left; padding: 15px; cursor: pointer;
+            font-size: 1rem; transition: 0.3s; border-radius: 8px; margin-bottom: 5px;
+            display: flex; align-items: center; width: 100%;
+        }
+        .nav-btn i { width: 30px; }
+        .nav-btn:hover, .nav-btn.active { background: var(--secondary); color: var(--white); border-left: 4px solid var(--accent); }
+        
+        .nav-footer { margin-top: auto; font-size: 0.8rem; color: #7f8c8d; text-align: center; }
+
+        /* MAIN CONTENT */
+        .main { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        
+        /* HEADER DA PÁGINA */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-title { font-size: 1.8rem; color: var(--primary); font-weight: 300; }
+        .action-group { display: flex; gap: 10px; }
+
+        /* CARDS & CONTAINERS */
+        .card { background: var(--white); border-radius: 10px; padding: 25px; margin-bottom: 25px; box-shadow: var(--shadow); border-top: 3px solid var(--accent); }
+        .card h3 { color: var(--primary); margin-bottom: 20px; font-size: 1.2rem; display: flex; align-items: center; }
+        .card h3 i { margin-right: 10px; color: var(--accent); }
+
+        /* FORMS */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; color: var(--secondary); }
+        .form-control {
+            width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 6px;
+            font-size: 1rem; transition: 0.3s; font-family: inherit;
+        }
+        .form-control:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1); }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+
+        /* TABELA DE INPUTS */
+        .input-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .input-table th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid #dfe6e9; color: var(--primary); }
+        .input-table td { padding: 8px; border-bottom: 1px solid #eee; }
+        .input-table input { border: none; background: #fdfdfd; width: 100%; padding: 8px; border-radius: 4px; }
+        .input-table input:focus { background: #e8f0fe; }
+
+        /* BOTÕES */
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-dark { background: var(--primary); color: white; }
+
+        /* UPLOAD AREA */
+        .upload-box {
+            border: 2px dashed #bdc3c7; padding: 15px; border-radius: 8px; text-align: center;
+            cursor: pointer; transition: 0.3s; background: #fafafa;
+        }
+        .upload-box:hover { border-color: var(--accent); background: #f0f8ff; }
+        .upload-label { font-size: 0.9rem; color: #7f8c8d; }
+        .upload-preview { max-height: 100px; margin-top: 10px; display: none; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-left: auto; margin-right: auto; }
+
+        /* SEÇÕES EXTRAS */
+        .extra-section-item { background: #fff; border: 1px solid #eee; padding: 15px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* PREVIEW / IMPRESSÃO */
+        #preview-area { display: none; height: 100%; }
+        
+        /* MODO TABELA (CSS Utility) */
+        .hidden { display: none !important; }
+
+        /* CORREÇÃO DE PRINT */
+        @media print {
+            body { background: white; height: auto; overflow: visible; display: block; }
+            .sidebar, .top-bar, .actions-bar, .add-section-form { display: none !important; }
+            .main { padding: 0; margin: 0; width: 100%; overflow: visible; height: auto; }
+            .card { box-shadow: none; border: none; padding: 0; margin: 0; }
+            
+            #input-area { display: none !important; }
+            #preview-area { display: block !important; }
+            
+            /* Estilos específicos do Relatório Impresso */
+            .rel-container { font-family: 'Times New Roman', serif; color: black; line-height: 1.5; max-width: 100%; }
+            .rel-header { text-align: center; border-bottom: 2px solid black; padding-bottom: 15px; margin-bottom: 20px; }
+            .rel-h1 { text-transform: uppercase; font-size: 16pt; margin: 10px 0; }
+            .rel-box { border: 1px solid #000; padding: 10px; margin-bottom: 20px; }
+            .rel-table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 11pt; }
+            .rel-table th, .rel-table td { border: 1px solid #000; padding: 5px; text-align: center; }
+            .rel-table th { background: #eee !important; -webkit-print-color-adjust: exact; }
+            
+            .rel-section { margin-bottom: 20px; page-break-inside: avoid; }
+            .rel-title-sec { font-family: Arial, sans-serif; font-size: 13pt; font-weight: bold; border-bottom: 1px solid #999; margin-bottom: 10px; color: #000; }
+            
+            .rel-calc-box { background: #f0f0f0 !important; -webkit-print-color-adjust: exact; padding: 10px; border-left: 4px solid #333; font-family: 'Courier New', monospace; font-size: 10pt; margin: 10px 0; }
+            
+            .media-row { display: flex; gap: 20px; align-items: center; margin: 10px 0; justify-content: center; }
+            .rel-img { max-width: 250px; max-height: 200px; border: 1px solid #ccc; }
+            .qr-wrapper { text-align: center; border: 1px solid #ddd; padding: 5px; }
+            .qr-code-img { width: 100px; height: 100px; }
+            
+            .page-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand"><i class="fas fa-microchip"></i> SIRT 2.0</div>
+        
+        <button id="nav-dados" class="nav-btn active" onclick="showSection('dados')"><i class="fas fa-user-edit"></i> Dados Gerais</button>
+        <button id="nav-circuitos" class="nav-btn" onclick="showSection('circuitos')"><i class="fas fa-bolt"></i> Circuitos Padrão</button>
+        <button id="nav-extras" class="nav-btn" onclick="showSection('extras')"><i class="fas fa-plus-circle"></i> Seções Extras</button>
+        <button id="nav-print" class="nav-btn" onclick="enterPreviewMode()"><i class="fas fa-print"></i> Visualizar & Imprimir</button>
+        
+        <div class="nav-footer">
+            <button class="btn btn-primary" onclick="saveLocalData()" style="width:100%; margin-top:20px; font-size:0.8rem;"><i class="fas fa-save"></i> Salvar Agora</button>
+            <br><br>
+            <button class="btn btn-dark" onclick="downloadJSON()" style="width:100%; font-size:0.8rem;"><i class="fas fa-download"></i> Backup (JSON)</button>
+            <br><br>
+            <span id="status-msg">Auto-save ativo</span>
+        </div>
+    </nav>
+
+    <main class="main">
+        <div id="input-area">
+            
+            <div id="sec-dados" class="content-section">
+                <div class="top-bar">
+                    <h2 class="page-title">Informações do Projeto</h2>
+                    <div class="action-group">
+                        <label style="margin-right:10px; align-self:center;">Cor do Tema:</label>
+                        <select id="theme-color" class="form-control" style="width:150px;">
+                            <option value="#2c3e50">Azul Escuro</option>
+                            <option value="#c0392b">Vermelho</option>
+                            <option value="#27ae60">Verde</option>
+                            <option value="#8e44ad">Roxo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-school"></i> Cabeçalho Institucional</h3>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Curso Técnico</label>
+                            <input type="text" id="curso" class="form-control" value="Técnico em Desenvolvimento de Sistemas">
+                        </div>
+                        <div class="form-group">
+                            <label>Disciplina</label>
+                            <input type="text" id="disciplina" class="form-control" value="Hardware e Eletrônica Básica">
+                        </div>
+                        <div class="form-group">
+                            <label>Título do Relatório</label>
+                            <input type="text" id="titulo_rel" class="form-control" value="RELATÓRIO DE ATIVIDADE PRÁTICA">
+                        </div>
+                        <div class="form-group">
+                            <label>Data</label>
+                            <input type="date" id="data_rel" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-users"></i> Equipe</h3>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Professor Responsável</label>
+                            <input type="text" id="professor" class="form-control" placeholder="Nome do docente">
+                        </div>
+                        <div class="form-group">
+                            <label>Integrantes (Alunos)</label>
+                            <textarea id="alunos" class="form-control" placeholder="Liste os nomes aqui..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-table"></i> Tabela de Resistores (Dados Iniciais)</h3>
+                    <table class="input-table">
+                        <thead>
+                            <tr><th>Comp.</th><th>Cores (Ref)</th><th>Nominal (Ω)</th><th>Medido (Ω)</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>R1</td><td>Marrom/Verde/Vermelho</td><td><input type="number" id="r1t" value="1500"></td><td><input type="number" id="r1m" value="1482"></td></tr>
+                            <tr><td>R2</td><td>Verde/Azul/Marrom</td><td><input type="number" id="r2t" value="560"></td><td><input type="number" id="r2m" value="556"></td></tr>
+                            <tr><td>R3</td><td>Marrom/Verde/Preto</td><td><input type="number" id="r3t" value="15"></td><td><input type="number" id="r3m" value="15.06"></td></tr>
+                            <tr><td>R4</td><td>Marrom/Preto/Laranja</td><td><input type="number" id="r4t" value="10000"></td><td><input type="number" id="r4m" value="9736"></td></tr>
+                            <tr><td>R5</td><td>Verde/Azul/Amarelo</td><td><input type="number" id="r5t" value="560000"></td><td><input type="number" id="r5m" value="579000"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="sec-circuitos" class="content-section hidden">
+                <div class="top-bar">
+                    <h2 class="page-title">Circuitos Padrão</h2>
+                </div>
+
+                <div class="card">
+                    <h3>1. Circuito Série (R1+R2+R3)</h3>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Resistência Equivalente Medida (Ω)</label>
+                            <input type="number" id="c1_val" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Comentários / Análise</label>
+                            <textarea id="c1_obs" class="form-control"></textarea>
+                        </div>
+                    </div>
+                    <div class="grid-2" style="margin-top:15px;">
+                        <div class="upload-box" onclick="document.getElementById('file_c1').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Clique para add Foto</span>
+                            <input type="file" id="file_c1" hidden onchange="handleImage(this, 'img_c1')">
+                            <img id="view_img_c1" class="upload-preview">
+                        </div>
+                        <div class="form-group">
+                            <label>Link do Vídeo (Gera QR Code)</label>
+                            <input type="text" id="link_c1" class="form-control" placeholder="https://youtube.com/...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>2. Circuito Paralelo (R1//R2//R3)</h3>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Medido (Ω)</label><input type="number" id="c2_val" class="form-control"></div>
+                        <div class="form-group"><label>Obs</label><textarea id="c2_obs" class="form-control"></textarea></div>
+                    </div>
+                    <div class="grid-2" style="margin-top:15px;">
+                        <div class="upload-box" onclick="document.getElementById('file_c2').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Foto</span>
+                            <input type="file" id="file_c2" hidden onchange="handleImage(this, 'img_c2')">
+                            <img id="view_img_c2" class="upload-preview">
+                        </div>
+                        <div class="form-group"><label>Vídeo</label><input type="text" id="link_c2" class="form-control"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>3. Circuito Misto (Paralelo + R5)</h3>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Medido (Ω)</label><input type="number" id="c3_val" class="form-control"></div>
+                        <div class="form-group"><label>Obs</label><textarea id="c3_obs" class="form-control"></textarea></div>
+                    </div>
+                    <div class="grid-2" style="margin-top:15px;">
+                        <div class="upload-box" onclick="document.getElementById('file_c3').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Foto</span>
+                            <input type="file" id="file_c3" hidden onchange="handleImage(this, 'img_c3')">
+                            <img id="view_img_c3" class="upload-preview">
+                        </div>
+                        <div class="form-group"><label>Vídeo</label><input type="text" id="link_c3" class="form-control"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>4. Circuito Série com Fonte</h3>
+                    <div class="grid-3">
+                        <div class="form-group"><label>Fonte (V)</label><input type="number" id="c4_v" class="form-control"></div>
+                        <div class="form-group"><label>Corrente (A)</label><input type="number" id="c4_i" class="form-control"></div>
+                        <div class="form-group"><label>Obs</label><textarea id="c4_obs" class="form-control"></textarea></div>
+                    </div>
+                    <div class="grid-2" style="margin-top:15px;">
+                        <div class="upload-box" onclick="document.getElementById('file_c4').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Foto</span>
+                            <input type="file" id="file_c4" hidden onchange="handleImage(this, 'img_c4')">
+                            <img id="view_img_c4" class="upload-preview">
+                        </div>
+                        <div class="form-group"><label>Vídeo</label><input type="text" id="link_c4" class="form-control"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>5. Circuito Paralelo com Fonte</h3>
+                    <div class="grid-2">
+                        <div class="form-group"><label>Fonte (V)</label><input type="number" id="c5_v" class="form-control"></div>
+                        <div class="form-group"><label>Obs</label><textarea id="c5_obs" class="form-control"></textarea></div>
+                    </div>
+                    <div class="grid-2" style="margin-top:15px;">
+                        <div class="upload-box" onclick="document.getElementById('file_c5').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Foto</span>
+                            <input type="file" id="file_c5" hidden onchange="handleImage(this, 'img_c5')">
+                            <img id="view_img_c5" class="upload-preview">
+                        </div>
+                        <div class="form-group"><label>Vídeo</label><input type="text" id="link_c5" class="form-control"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sec-extras" class="content-section hidden">
+                <div class="top-bar">
+                    <h2 class="page-title">Relatórios Adicionais</h2>
+                </div>
+
+                <div class="card" style="border-top-color: #27ae60;">
+                    <h3><i class="fas fa-pen-fancy"></i> Adicionar Nova Seção</h3>
+                    <div class="form-group">
+                        <label>Título da Seção</label>
+                        <input type="text" id="extra_title" class="form-control" placeholder="Ex: Desafio do LED">
+                    </div>
+                    <div class="form-group">
+                        <label>Descrição Completa</label>
+                        <textarea id="extra_desc" class="form-control" style="min-height:150px;"></textarea>
+                    </div>
+                    <div class="grid-2">
+                        <div class="upload-box" onclick="document.getElementById('file_extra').click()">
+                            <span class="upload-label"><i class="fas fa-camera"></i> Adicionar Imagem</span>
+                            <input type="file" id="file_extra" hidden onchange="handleTempImage(this)">
+                            <img id="view_img_extra" class="upload-preview">
+                        </div>
+                        <div class="form-group">
+                            <label>Link de Vídeo</label>
+                            <input type="text" id="extra_link" class="form-control" placeholder="Link...">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:15px;">
+                        <label>Conclusão / Comentário Final</label>
+                        <textarea id="extra_comment" class="form-control"></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="addExtraSection()" style="margin-top:15px; width:100%; justify-content:center;">
+                        <i class="fas fa-plus"></i> Inserir no Relatório
+                    </button>
+                </div>
+
+                <div id="extras-list">
+                    </div>
+            </div>
+        </div>
+
+        <div id="preview-area">
+            <div class="actions-bar" style="text-align:center; padding:20px; background:#eee; margin-bottom:20px;">
+                <button class="btn btn-primary" onclick="window.print()">🖨️ IMPRIMIR PDF FINAL</button>
+                <button class="btn btn-dark" onclick="exitPreviewMode()">✏️ VOLTAR A EDITAR</button>
+            </div>
+            <div id="report-content" class="rel-container"></div>
+        </div>
+    </main>
+
+<script>
+    // --- ESTADO GLOBAL ---
+    const DB_KEY = 'SIRT_DATA_V1';
+    let appData = {
+        images: {}, // Armazena Base64 das imagens fixas
+        extras: []  // Armazena objetos das seções extras
+    };
+    let tempExtraImg = null;
+
+    // --- INICIALIZAÇÃO ---
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('data_rel').valueAsDate = new Date();
+        loadLocalData();
+        
+        // Auto-save em todos os inputs
+        document.querySelectorAll('input, textarea, select').forEach(el => {
+            el.addEventListener('input', () => saveLocalData());
+        });
+        
+        // Previne impressão em branco ao apertar Ctrl+P
+        window.addEventListener("beforeprint", (event) => {
+            generateReportInternal();
+        });
+
+        showSection('dados');
+    });
+
+    // --- NAVEGAÇÃO ---
+    function showSection(id) {
+        // Sai do modo preview se estiver nele
+        document.getElementById('preview-area').style.display = 'none';
+        document.getElementById('input-area').style.display = 'block';
+
+        // UI Tabs
+        document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+        document.getElementById('sec-' + id).classList.remove('hidden');
+        
+        // Sidebar active state
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('nav-' + id).classList.add('active');
+    }
+
+    function enterPreviewMode() {
+        saveLocalData(); // Garante que salvou tudo antes
+        generateReportInternal();
+        
+        document.getElementById('input-area').style.display = 'none';
+        document.getElementById('preview-area').style.display = 'block';
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('nav-print').classList.add('active');
+    }
+
+    function exitPreviewMode() {
+        // Apenas volta para a tela de edição sem recarregar
+        showSection('dados');
+    }
+
+    // --- GERENCIAMENTO DE IMAGENS ---
+    function handleImage(input, key) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appData.images[key] = e.target.result;
+                document.getElementById('view_' + key).src = e.target.result;
+                document.getElementById('view_' + key).style.display = 'block';
+                saveLocalData();
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function handleTempImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                tempExtraImg = e.target.result;
+                document.getElementById('view_img_extra').src = e.target.result;
+                document.getElementById('view_img_extra').style.display = 'block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // --- SEÇÕES EXTRAS ---
+    function addExtraSection() {
+        const title = document.getElementById('extra_title').value;
+        if(!title) return alert("Título é obrigatório!");
+
+        const section = {
+            id: Date.now(),
+            title: title,
+            desc: document.getElementById('extra_desc').value,
+            link: document.getElementById('extra_link').value,
+            comment: document.getElementById('extra_comment').value,
+            img: tempExtraImg
+        };
+
+        appData.extras.push(section);
+        renderExtrasList();
+        saveLocalData();
+        
+        // Reset form
+        document.getElementById('extra_title').value = '';
+        document.getElementById('extra_desc').value = '';
+        document.getElementById('extra_link').value = '';
+        document.getElementById('extra_comment').value = '';
+        document.getElementById('file_extra').value = '';
+        document.getElementById('view_img_extra').style.display = 'none';
+        tempExtraImg = null;
+    }
+
+    function removeExtra(id) {
+        appData.extras = appData.extras.filter(x => x.id !== id);
+        renderExtrasList();
+        saveLocalData();
+    }
+
+    function renderExtrasList() {
+        const container = document.getElementById('extras-list');
+        container.innerHTML = appData.extras.map(item => `
+            <div class="extra-section-item">
+                <div>
+                    <strong>${item.title}</strong><br>
+                    <small>${item.desc.substring(0, 50)}...</small>
+                </div>
+                <button class="btn btn-danger" onclick="removeExtra(${item.id})"><i class="fas fa-trash"></i></button>
+            </div>
+        `).join('');
+    }
+
+    // --- PERSISTÊNCIA (AUTO-SAVE) ---
+    function saveLocalData() {
+        // Salva inputs normais
+        const inputs = {};
+        document.querySelectorAll('input:not([type="file"]), textarea, select').forEach(el => {
+            if(el.id) inputs[el.id] = el.value;
+        });
+        
+        const fullState = {
+            inputs: inputs,
+            appData: appData
+        };
+        
+        try {
+            localStorage.setItem(DB_KEY, JSON.stringify(fullState));
+            document.getElementById('status-msg').innerText = "Salvo às " + new Date().toLocaleTimeString();
+        } catch (e) {
+            console.error("Storage full or error", e);
+            document.getElementById('status-msg').innerText = "Erro ao salvar (imagem muito grande?)";
+        }
+    }
+
+    function loadLocalData() {
+        const raw = localStorage.getItem(DB_KEY);
+        if(!raw) return;
+        
+        try {
+            const data = JSON.parse(raw);
+            
+            // Restaura inputs
+            for (const [key, val] of Object.entries(data.inputs)) {
+                const el = document.getElementById(key);
+                if(el) el.value = val;
+            }
+            
+            // Restaura dados complexos
+            if(data.appData) {
+                appData = data.appData;
+                renderExtrasList();
+                
+                // Restaura previews de imagens
+                for (const [key, src] of Object.entries(appData.images)) {
+                    const img = document.getElementById('view_' + key);
+                    if(img && src) {
+                        img.src = src;
+                        img.style.display = 'block';
+                    }
+                }
+            }
+        } catch (e) {
+            console.log("Erro ao carregar dados", e);
+        }
+    }
+    
+    function downloadJSON() {
+        saveLocalData();
+        const dataStr = localStorage.getItem(DB_KEY);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "backup_relatorio.json";
+        a.click();
+    }
+
+    // --- GERADOR DE RELATÓRIO (LÓGICA CORE) ---
+    function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+    function getText(id) { return document.getElementById(id).value || ""; }
+
+    function generateReportInternal() {
+        // Esta função gera o HTML sem necessariamente mudar a visualização
+        const themeColor = document.getElementById('theme-color').value;
+        const titulo = getText('titulo_rel');
+        
+        // Cálculos
+        const r1t = getVal('r1t'), r2t = getVal('r2t'), r3t = getVal('r3t'), r4t = getVal('r4t'), r5t = getVal('r5t');
+        
+        // C1 (Série)
+        const c1_teo = r1t + r2t + r3t;
+        const c1_form = `R_{eq} = R1 + R2 + R3 = ${r1t} + ${r2t} + ${r3t} = ${c1_teo} \\Omega`;
+        
+        // C2 (Paralelo)
+        let inv = (1/r1t) + (1/r2t) + (1/r3t);
+        const c2_teo = inv ? (1/inv) : 0;
+        const c2_form = `\\frac{1}{R_{eq}} = \\frac{1}{${r1t}} + \\frac{1}{${r2t}} + \\frac{1}{${r3t}} \\Rightarrow R_{eq} \\approx ${c2_teo.toFixed(2)} \\Omega`;
+        
+        // C3 (Misto)
+        const c3_teo = c2_teo + r5t;
+        const c3_form = `R_{total} = R_{paralelo} + R5 = ${c2_teo.toFixed(2)} + ${r5t} = ${c3_teo.toFixed(2)} \\Omega`;
+        
+        // C4 (Ohm)
+        const c4_r = r3t + r2t + r5t;
+        const c4_v = getVal('c4_v');
+        const c4_i = c4_r ? (c4_v / c4_r) : 0;
+        const c4_i_ua = c4_i * 1000000;
+        
+        let html = `
+            <div class="rel-header" style="border-color:${themeColor}">
+                <h3 style="margin:0; font-size:10pt;">${getText('curso').toUpperCase()}</h3>
+                <h3 style="margin:0; font-size:10pt;">${getText('disciplina').toUpperCase()}</h3>
+                <h1 class="rel-h1" style="color:${themeColor}">${titulo}</h1>
+            </div>
+
+            <div class="rel-box">
+                <table style="width:100%; border:none;">
+                    <tr>
+                        <td style="text-align:left; border:none;"><strong>Professor:</strong> ${getText('professor')}</td>
+                        <td style="text-align:right; border:none;"><strong>Data:</strong> ${getText('data_rel').split('-').reverse().join('/')}</td>
+                    </tr>
+                    <tr><td colspan="2" style="text-align:left; border:none; padding-top:10px;"><strong>Equipe:</strong> ${getText('alunos')}</td></tr>
+                </table>
+            </div>
+
+            <h2 class="rel-title-sec" style="color:${themeColor}">1. Análise de Componentes</h2>
+            <table class="rel-table">
+                <tr><th>Componente</th><th>Nominal (Ω)</th><th>Medido (Ω)</th><th>Desvio (%)</th></tr>
+                <tr><td>R1</td><td>${r1t}</td><td>${getVal('r1m')}</td><td>${pct(r1t, getVal('r1m'))}</td></tr>
+                <tr><td>R2</td><td>${r2t}</td><td>${getVal('r2m')}</td><td>${pct(r2t, getVal('r2m'))}</td></tr>
+                <tr><td>R3</td><td>${r3t}</td><td>${getVal('r3m')}</td><td>${pct(r3t, getVal('r3m'))}</td></tr>
+                <tr><td>R4</td><td>${r4t}</td><td>${getVal('r4m')}</td><td>${pct(r4t, getVal('r4m'))}</td></tr>
+                <tr><td>R5</td><td>${r5t}</td><td>${getVal('r5m')}</td><td>${pct(r5t, getVal('r5m'))}</td></tr>
+            </table>
+
+            <h2 class="rel-title-sec" style="color:${themeColor}">2. Circuitos Padrão</h2>
+            
+            ${renderCircuitBlock(1, "Circuito Série", c1_form, c1_teo, getVal('c1_val'), 'img_c1', 'link_c1', 'c1_obs')}
+            ${renderCircuitBlock(2, "Circuito Paralelo", c2_form, c2_teo.toFixed(2), getVal('c2_val'), 'img_c2', 'link_c2', 'c2_obs')}
+            ${renderCircuitBlock(3, "Circuito Misto", c3_form, c3_teo.toFixed(2), getVal('c3_val'), 'img_c3', 'link_c3', 'c3_obs')}
+            
+            <div class="rel-section">
+                <h3 class="rel-h3">2.4. Circuito com Fonte (Série)</h3>
+                <div class="rel-calc-box">
+                    <strong>Memória de Cálculo:</strong><br>
+                    R_total = R3 + R2 + R5 = ${c4_r} Ω<br>
+                    I = V / R = ${c4_v} / ${c4_r} = ${c4_i.toFixed(8)} A (${c4_i_ua.toFixed(2)} µA)
+                </div>
+                <p>Corrente Medida: <strong>${getVal('c4_i')} A</strong></p>
+                ${renderMediaRow('img_c4', 'link_c4')}
+                ${renderObs('c4_obs')}
+            </div>
+
+            <div class="rel-section">
+                <h3 class="rel-h3">2.5. Circuito com Fonte (Paralelo)</h3>
+                <p>Fonte aplicada: ${getVal('c5_v')}V</p>
+                ${renderMediaRow('img_c5', 'link_c5')}
+                ${renderObs('c5_obs')}
+            </div>
+        `;
+
+        // Seções Extras
+        if(appData.extras.length > 0) {
+            html += `<div class="page-break"></div>`;
+            html += `<h2 class="rel-title-sec" style="color:${themeColor}">3. Atividades Complementares</h2>`;
+            
+            appData.extras.forEach((ex, idx) => {
+                html += `
+                <div class="rel-section">
+                    <h3 class="rel-h3">3.${idx+1}. ${ex.title}</h3>
+                    <p style="text-align:justify; white-space: pre-wrap;">${ex.desc}</p>
+                    
+                    ${renderMediaDirect(ex.img, ex.link)}
+                    
+                    ${ex.comment ? `<div class="rel-calc-box" style="background:#fff !important; border-left-color:${themeColor};">Conclusão: ${ex.comment}</div>` : ''}
+                </div>
+                `;
+            });
+        }
+
+        document.getElementById('report-content').innerHTML = html;
+    }
+
+    // --- HELPER FUNCTIONS ---
+    function pct(teo, med) {
+        if(!teo) return "0%";
+        return ((med - teo) / teo * 100).toFixed(2) + "%";
+    }
+
+    function renderCircuitBlock(num, title, formula, teo, med, imgKey, linkKey, obsKey) {
+        return `
+        <div class="rel-section">
+            <h3 class="rel-h3">2.${num}. ${title}</h3>
+            <div class="rel-calc-box">
+                <strong>Memória de Cálculo:</strong><br>
+                ${formula}
+            </div>
+            <p>Valor Teórico: <strong>${teo} Ω</strong> | Valor Medido: <strong>${med} Ω</strong></p>
+            ${renderMediaRow(imgKey, linkKey)}
+            ${renderObs(obsKey)}
+        </div>`;
+    }
+
+    function renderMediaRow(imgKey, linkKey) {
+        const imgData = appData.images[imgKey];
+        const linkUrl = getText(linkKey);
+        return renderMediaDirect(imgData, linkUrl);
+    }
+
+    function renderMediaDirect(imgData, linkUrl) {
+        if(!imgData && !linkUrl) return "";
+        
+        let html = '<div class="media-row">';
+        if(imgData) html += `<img src="${imgData}" class="rel-img">`;
+        
+        if(linkUrl) {
+            let qr = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(linkUrl)}`;
+            html += `
+            <div class="qr-wrapper">
+                <img src="${qr}" class="qr-code-img">
+                <small style="display:block">Ver Vídeo</small>
+            </div>`;
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function renderObs(id) {
+        const txt = getText(id);
+        if(!txt) return "";
+        return `<p><em>Obs: ${txt}</em></p>`;
+    }
+
+</script>
+</body>
+</html>
